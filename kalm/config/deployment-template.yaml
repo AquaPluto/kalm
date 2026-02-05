@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexora-deployment  # 名称：必须以字母开头，可包含大小写字母、数字、'-' 或 '.'
+  namespace: webapp
+  labels:
+    app.nexora.com/name: nexora  # 非必需，但推荐用于标识和管理
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nexora  # 必须与 template.metadata.labels 匹配
+  template:
+    metadata:
+      labels:
+        app: nexora  # Pod 的标签，供 Service 或其他控制器选择
+    spec:
+      terminationGracePeriodSeconds: 15  # 默认为 30 秒
+      containers:
+        - name: nexora
+          image: 192.168.142.134:5000/nexora:0.0.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "1000Mi"
+            requests:
+              cpu: "500m"
+              memory: "500Mi"
+  progressDeadlineSeconds: 600  # 默认值为 600，最小值也是 600

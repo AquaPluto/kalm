@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-job
+spec:
+  activeDeadlineSeconds: 3600
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 1
+  template:
+    spec:
+      containers:
+        - name: buildah-build
+          image: quay.io/buildah/stable:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              git clone ${GIT_REPO_URL} /workspace
+              cd /workspace
+              if [ -n "${COMMIT_ID}" ]; then
+                echo "no emptry ${COMMIT_ID}."
+                git checkout ${COMMIT_ID}
+              fi
+              buildah bud --storage-driver vfs -t ${IMAGE_NAME}:${TAG} -f ${DOCKERFILE}
+              buildah push ${IMAGE_NAME}:${TAG}
+          env:
+            - name: STORAGE_DRIVER
+              value: vfs
+            - name: GIT_REPO_URL
+              value: http://10.0.0.210:3000/wayne/webtest.git
+            - name: IMAGE_NAME
+              value: 10.0.0.201:31468/webapp
+            - name: TAG
+              value: 1.0.0
+            - name: DOCKERFILE
+              value: Dockerfile
+          resources:
+            requests:
+              cpu: '500m'
+              memory: '512Mi'
+            limits:
+              cpu: '1000m'
+              memory: '1024Mi'
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: buildah-registries-conf
+              mountPath: /etc/containers/registries.conf
+              subPath: registries.conf
+      restartPolicy: Never
+      volumes:
+        - name: buildah-registries-conf
+          configMap:
+            name: buildah-registries
